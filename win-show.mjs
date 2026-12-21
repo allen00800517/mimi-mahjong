@@ -137,8 +137,17 @@ export function winTaiTotal(result){return (result?.payments??[]).filter(p=>p.to
 // the dealer's tai when a dealer payment is involved (莊家 / 連N拉N), and for 自摸 a "三家各付 ×3" line. A dealer who
 // wins pays-in-all gets the dealer row before ×3 (every payer adds it); a non-dealer's 自摸 puts it after ×3, because
 // only the dealer's own payment carries it.
+// v1.87 · The scorer keeps 聽牌／門清／自摸 as one group row; the settlement spells it out in words a player knows. Tai
+// totals are untouched. The parts follow from how the hand was won and the group's own tai.
+export function spelledRow(r,result){
+ const tsumo=result?.method==='tsumo'||(result?.method==='flower'&&result.flower?.kind!=='sevenA');
+ if(r.name==='宣告與自摸／門清組'){const rest=r.tai-1;return [{name:'聽牌',tai:1},...(rest>0?[{name:tsumo?(rest>=3?'門清自摸':'自摸'):'門清',tai:rest}]:[])];}
+ const base={天聽組:['天聽',8],地聽組:['地聽',4]}[r.name];
+ if(base)return [{name:base[0]+'（含門清）',tai:base[1]},...(r.tai>base[1]?[{name:'自摸',tai:r.tai-base[1]}]:[])];
+ return [r];
+}
 export function tallyRows(result,{dealer,repeats=0,names=[]}={}){
- const rows=(result?.score?.rows??[]).map(r=>({name:r.name,value:r.tai+' 台'}));
+ const rows=(result?.score?.rows??[]).flatMap(r=>spelledRow(r,result)).map(r=>({name:r.name,value:r.tai+' 台'}));
  const paid=(result?.payments??[]).filter(p=>p.to===result.winner),d=paid.reduce((n,p)=>Math.max(n,p.dealerTai||0),0);
  const label=repeats>0?'莊家　連'+taiNumeral(repeats)+'拉'+taiNumeral(repeats):'莊家';
  const tsumo=paid.length>1;

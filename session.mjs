@@ -21,6 +21,10 @@ function restoreSuspended(data){
  return tableSnapshot(r.match,r.characters,r.seating,[]);
 }
 
+// v1.87 · finished matches kept outside the table save: one damaged row is dropped, the others stay.
+export function restoreHistory(rows){
+ return (Array.isArray(rows)?rows:[]).slice(-20).flatMap(row=>{try{const r=restoreTable(row);return r.match?.status==='completed'?[{current:r.match.snapshot(),characters:r.characters,seating:r.seating}]:[];}catch{return [];}});
+}
 export function restoreCurrent(data){
  if(data?.format==='mimi-tw-table-1'){
   const restored=restoreTable(data);

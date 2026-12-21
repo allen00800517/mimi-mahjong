@@ -736,3 +736,9 @@ body.no-motion .status-badge.ready-seal img{animation:none}
 #south .hand .tile:disabled .tile-art{filter:brightness(.94) drop-shadow(0 1px 1px #0005)}
 #south.response-choice .hand .tile:not(.response-eligible) .tile-art{filter:brightness(.73) saturate(.65) drop-shadow(0 1px 1px #0005)}
 body.discard-in-flight #south.response-choice .hand .tile:not(.response-eligible) .tile-art{filter:drop-shadow(0 1px 1px #0005)}
+/* v1.87 · settlement rows in two columns (3+ rows); with 5+ rows everything above the scores tightens as well */
+#result.result-v2 .rv2-rows.two{width:404px;grid-template-rows:repeat(var(--lines),auto);grid-auto-flow:column;grid-template-columns:1fr 1fr;column-gap:20px}
+#result.result-v2 .rv2-rows.two .rv2-row{gap:5px;min-width:0}#result.result-v2 .rv2-rows.two .rv2-row span{font-size:13px;white-space:nowrap}
+#result.result-v2 .tally-tight .rv2-rows{row-gap:1px;margin:2px 0 1px}#result.result-v2 .tally-tight .result-flowers{margin:0}#result.result-v2 .tally-tight .result-flower{height:26px!important;min-height:0;width:auto}#result.result-v2 .tally-tight .result-flower img{height:26px!important;width:auto}
+#result.result-v2 .tally-tight .score-board{margin:2px 0}#result.result-v2 .tally-tight .score-board>div{padding-top:3px;padding-bottom:3px}
+#result.result-v2 .tally-max .score-board .sb-face{width:26px;height:26px}#result.result-v2 .tally-max .score-board>div{gap:1px}

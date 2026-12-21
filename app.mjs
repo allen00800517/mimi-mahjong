@@ -11,7 +11,8 @@ import {computerDelay} from './action-sequence.mjs';
 import {PlayableTable} from './playable-table.mjs';
 import {SettlementClock} from './settlement-clock.mjs';
 import {Match} from './match.mjs';
-import {restoreCurrent,restoreBackup,createBackup,tableSnapshot} from './session.mjs';
+import {restoreCurrent,restoreBackup,createBackup,tableSnapshot,restoreHistory} from './session.mjs';
+import {MatchHistory} from './match-history.mjs';
 import {offerFile} from './file-export.mjs';
 import {drawSeats} from './seating.mjs';
 import {Game,trainingGame,chooseAction,STATE_NAMES} from './engine.mjs';
@@ -19,7 +20,7 @@ import {tileLabel,sortTiles} from './scoring.mjs';
 import {waitPreview} from './wait-preview.mjs';
 import {actionBandModel} from './action-band.mjs';
 import {MusicPlayer,musicTrackFor,MUSIC_TRACKS} from './music.mjs';
-import {tileFace,concealedFace,setFlowerSkin} from './tiles.mjs';
+import {tileFace,tileFaceNode,concealedFace,setFlowerSkin} from './tiles.mjs';
 import {TableSound} from './sound.mjs';
 import {DiceShow,diceBadgeText,DICE_TIMING} from './dice-show.mjs';
 import {DealShow,DEAL_START_AFTER_DICE} from './deal-show.mjs';
@@ -362,9 +363,10 @@ const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 function tile(t,cls='',flat=false){return '<span class="tile small-tile '+t[1]+' '+cls+(flat?' flat-card':'')+'" data-tile="'+t+'" title="'+tileLabel(t)+'">'+(flat?'':tileFace(t))+'</span>';}
 function archiveCurrent(){archives.push(game.snapshot());archives=archives.slice(-20);try{localStorage.setItem('mimi-tw-archives-5',JSON.stringify(archives));return true;}catch{$('feedback').textContent='無法保存歷史紀錄，請下載牌局紀錄留存。';return false;}}
 const sessionStore=new SessionStorage({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
-function saveLocal(){if(PREVIEW)return true;if(sessionStore.write(sessionSnapshot()))return true;$('feedback').textContent='無法自動保存，請下載牌局紀錄留存。';return false;}
+const matchHistory=new MatchHistory({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)});
+function saveLocal(){if(PREVIEW)return true;/* v1.87 · finished matches are saved apart, only when they change; if that fails they travel with the table save as before */const apart=matchHistory.write(completedMatches);if(sessionStore.write(sessionSnapshot(apart?[]:completedMatches)))return true;$('feedback').textContent='無法自動保存，請下載牌局紀錄留存。';return false;}
 let seating=null,completedMatches=[],suspendedTable=null;
-function sessionSnapshot(){return tableSnapshot(match??game,PORTRAITS,match?seating:null,completedMatches,match?null:suspendedTable);}
+function sessionSnapshot(history=completedMatches){return tableSnapshot(match??game,PORTRAITS,match?seating:null,history,match?null:suspendedTable);}
 function adoptSession(restored){match=restored.match;game=restored.game;seating=restored.seating??null;completedMatches=restored.completedMatches??completedMatches;suspendedTable=restored.match?null:restored.suspended??null;if(restored.characters){PORTRAITS=[...restored.characters];syncCast();}}
 function restoreSession(data){adoptSession(restoreCurrent(data));}
 function newMatch(seed){
@@ -377,7 +379,7 @@ function clearPracticeLink(){
  try{const url=new URL(location.href);if(url.searchParams.has('scene')){for(const key of ['scene','case','auto'])url.searchParams.delete(key);history.replaceState(null,'',url.pathname+url.search+url.hash);}}catch{}
  try{sessionStorage.removeItem('mimi-v35-active-practice');}catch{}
 }
-function archiveCompletedMatch(){if(match?.status==='completed')completedMatches=[...completedMatches,{current:match.snapshot(),characters:[...PORTRAITS],seating:structuredClone(seating)}].slice(-20);}
+function archiveCompletedMatch(){if(match?.status!=='completed')return;const row={current:match.snapshot(),characters:[...PORTRAITS],seating:structuredClone(seating)};if(JSON.stringify(completedMatches.at(-1))===JSON.stringify(row))return;/* already filed (page closed between the two saves) */completedMatches=[...completedMatches,row].slice(-20);}
 function settleTable(){clearEffects();lastEffect=null;resultDismissed=false;selected=null;selectedIndex=null;declaring=false;saveLocal();$('settings-dialog').close();render();}
 // Practice is separate from the match: a match in progress is suspended intact and can be resumed.
 function enterPractice(nextGame){
@@ -392,9 +394,9 @@ function resumeMatch(){
   match=r.match;game=r.game;seating=r.seating;PORTRAITS=[...r.characters];syncCast();suspendedTable=null;settleTable();$('feedback').textContent='已返回整場。';
  }catch(e){$('feedback').textContent='無法返回整場：'+e.message;}
 }
-const savedSession=sessionStore.read();
+const savedSession=sessionStore.read();completedMatches=restoreHistory(matchHistory.read());
 let firstLaunch=false;
-try{if(savedSession!==null)restoreSession(JSON.parse(savedSession));else {newMatch(freshSeed());saveLocal();firstLaunch=true;}}catch(e){sessionStore.preserve(savedSession);newMatch(freshSeed());saveLocal();$('feedback').textContent='舊紀錄無法恢復，原始資料已保留。'+(sessionStore.blocked?'目前不會覆寫原存檔，請下載紀錄留存。':'可按「保存原始紀錄」留存。');}
+try{if(savedSession!==null){const kept=completedMatches,data=JSON.parse(savedSession);restoreSession(data);if(!completedMatches.length)completedMatches=kept;}else {newMatch(freshSeed());saveLocal();firstLaunch=true;}}catch(e){sessionStore.preserve(savedSession);newMatch(freshSeed());saveLocal();$('feedback').textContent='舊紀錄無法恢復，原始資料已保留。'+(sessionStore.blocked?'目前不會覆寫原存檔，請下載紀錄留存。':'可按「保存原始紀錄」留存。');}
 // v1.02 · Every launch opens on the title screen (deferred until the module has finished setting up). A first visit
 // goes 開始 → character select → first hand; with a saved match the main button is 繼續牌局, plus 開新的一場.
 let titleTapped=false;
@@ -475,7 +477,7 @@ function player(s,id){
   tiles.forEach((t,i)=>{
    const b=document.createElement('button'),legal=acts.some(a=>a.id===(declaring?'declare:':'discard:')+t)&&(p.state==='S0'||(i===tiles.length-1&&game.drawn===t));
    b.className='tile '+t[1]+(legal?' playable':'')+(selectedIndex===i?' chosen':'')+(game.phase==='turn'&&game.turn===0&&i===tiles.length-1&&game.drawn?' drawn':'');
-   b.innerHTML=tileFace(t);b.dataset.tile=t;b.disabled=!legal||presentation!==null;b.setAttribute('aria-label',tileLabel(t)+(legal?'，選擇此牌':''));b.setAttribute('aria-pressed',String(selectedIndex===i));if(declaring&&legal){b.classList.add('declare-eligible');b.setAttribute('aria-label',tileLabel(t)+'，可打出並宣告聽牌');}
+   b.append(tileFaceNode(t));b.dataset.tile=t;b.disabled=!legal||presentation!==null;b.setAttribute('aria-label',tileLabel(t)+(legal?'，選擇此牌':''));b.setAttribute('aria-pressed',String(selectedIndex===i));if(declaring&&legal){b.classList.add('declare-eligible');b.setAttribute('aria-label',tileLabel(t)+'，可打出並宣告聽牌');}
    b.dataset.handIndex=i;b.dataset.revision=revision;
  bindHandInput(b,{isCurrent:()=>legal&&!b.disabled&&!paused()&&revision===game.revision,
  select:()=>{
@@ -559,7 +561,7 @@ function renderSettlement(){
   const resultFlowers=r.winner!==undefined?game.players[r.winner].flowers:[];
   if(resultFlowers.length)body.innerHTML+='<div class="result-flowers" aria-label="胡牌者花牌"><span>花牌</span>'+resultFlowers.map(t=>'<button class="result-flower" data-flower="'+t+'" aria-label="放大'+tileLabel(t)+'">'+tileFace(t)+'</button>').join('')+'</div>';
   if(r.score&&r.kind!=='review'){
-   if(r.kind==='win')body.innerHTML+='<div class="score-rows rv2-rows">'+tallyRows(r,{dealer:game.dealer,repeats:game.repeats,names:NAMES}).map(x=>'<div class="rv2-row'+(x.extra?' rv2-'+x.extra:'')+'"><span>'+escape(x.name)+'</span><i></i><b>'+escape(x.value)+'</b></div>').join('')+'</div><p class="tai-total">合計 '+winTaiTotal(r)+' 台'+(r.flower?' · 花胡另計':'')+'</p>';
+   if(r.kind==='win'){const tally=tallyRows(r,{dealer:game.dealer,repeats:game.repeats,names:NAMES}),lines=Math.ceil(tally.length/2);/* v1.87 · three or more rows use two columns so the four players' scores always stay on screen */body.classList.toggle('tally-tight',tally.length>4);body.classList.toggle('tally-max',tally.length>8);body.innerHTML+='<div class="score-rows rv2-rows'+(tally.length>2?' two':'')+'" style="--lines:'+lines+'">'+tally.map(x=>'<div class="rv2-row'+(x.extra?' rv2-'+x.extra:'')+'"><span>'+escape(x.name)+'</span><i></i><b>'+escape(x.value)+'</b></div>').join('')+'</div><p class="tai-total">合計 '+winTaiTotal(r)+' 台'+(r.flower?' · 花胡另計':'')+'</p>';}
    else body.innerHTML+='<div class="score-rows">'+r.score.rows.map(x=>'<span>'+escape(x.name)+' '+x.tai+' 台</span>').join('')+'</div><p class="tai-total">合計 '+r.score.tai+' 台'+(r.flower?' · 花胡另計':'')+'</p>';
   }
   const delta=[0,0,0,0];for(const x of r.payments??[]){delta[x.from]-=x.amount;delta[x.to]+=x.amount;}

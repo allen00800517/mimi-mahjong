@@ -19,8 +19,11 @@ if(s==='f'){const v=['','春','夏','秋','冬','梅','蘭','菊','竹'][n];face
 return '<svg viewBox="0 0 48 68" role="img" aria-label="'+tileLabel(t)+'">'+face+'</svg>';
 }
 let flowerSkin='character',faceImages=new Map();
-export function setFaceImages(images){for(const url of faceImages.values())URL.revokeObjectURL(url);faceImages=images;}
-export function setFlowerSkin(value){flowerSkin=value==='botanical'?'botanical':'character';return flowerSkin;}
+// v1.87 · hand tiles clone one prepared picture per face instead of parsing ~110 KB of image text for every tile on every redraw.
+const faceNodes=new Map();
+export function tileFaceNode(t){let n=faceNodes.get(t);if(!n){const box=document.createElement('template');box.innerHTML=tileFace(t);n=box.content.firstElementChild;faceNodes.set(t,n);}return n.cloneNode(true);}
+export function setFaceImages(images){faceNodes.clear();for(const url of faceImages.values())URL.revokeObjectURL(url);faceImages=images;}
+export function setFlowerSkin(value){faceNodes.clear();flowerSkin=value==='botanical'?'botanical':'character';return flowerSkin;}
 export function concealedFace(){return '<img class="tile-art tile-back" src="'+(faceImages.get('back')||'./assets/table-v52/back-plain.webp')+'" alt="玉綠素面牌背" draggable="false">';}
 
 export function tileFace(t,{compact=false}={}){
