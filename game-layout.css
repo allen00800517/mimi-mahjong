@@ -342,6 +342,9 @@ body.deal-hide-flowers #self-flowers{visibility:hidden}
 #win-cinema .wc-stage.anim.stamped .wc-caption{opacity:1;animation:wc-fade .3s .2s ease-out both}
 
 /* v1.00 · tai seal set as a carved 朱文 seal: serif numerals + 台, columns right→left, pressed-ink texture */
+/* v1.90 · the big-hand words used to come from Google Fonts on every start: no network = wrong letters, a stalled one held
+   the page back. Same typeface (Noto Serif TC Black, SIL OFL), only the characters the game shows. */
+@font-face{font-family:"Noto Serif TC";src:url("./assets/fonts/title-serif.woff") format("woff");font-weight:900;font-display:swap}
 @font-face{font-family:"MimiSeal";src:url("./assets/win-v1/seal-numerals.woff") format("woff");font-display:block}
 .rv2-seal .seal-text,.wl-seal .seal-text{position:absolute;inset:19% 20%;display:grid;grid-auto-flow:column;direction:rtl;gap:2px;font-family:"MimiSeal","Noto Serif TC","Songti TC",serif;font-weight:700;color:#c8281e;line-height:1;
  -webkit-mask-image:url("./assets/win-v1/seal-ink.png");mask-image:url("./assets/win-v1/seal-ink.png");-webkit-mask-size:64px;mask-size:64px}
