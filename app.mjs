@@ -29,6 +29,7 @@ import {TsumoShow,CLIP_MAX_MS} from './tsumo-show.mjs';
 import {CutinShow,CUTIN_CLIPS} from './cutin-show.mjs';
 import {ChromaVideo} from './chroma-video.mjs';
 import {CharSelect,rosterFor} from './char-select.mjs';
+import {LeaveConfirm,matchAtRisk} from './leave-confirm.mjs';
 import {TitleScreen,TITLE_ART,titleLang} from './title-screen.mjs';
 import {unseenWaitCounts} from './table-views.mjs';
 import {bindHandInput} from './hand-input.mjs';
@@ -109,7 +110,7 @@ function syncSound(){const b=$('sound-toggle');b.innerHTML='<img src="./assets/i
 $('sound-toggle').onclick=async()=>{await sound.toggle();if(sound.enabled)await characterActors.prepareVoices();else characterActors.stopVoices();sound.play('select');savePreferences();syncSound();};
 const unlockAudio=()=>{if(sound.enabled&&sound.state!=='running')sound.unlock().then(()=>characterActors.prepareVoices()).then(syncSound);};
 for(const type of ['pointerdown','pointerup','touchend','click','keydown'])document.addEventListener(type,unlockAudio,{passive:true,capture:true});
-const diceShow=new DiceShow($('game-shell')),charSelect=new CharSelect($('game-shell')),titleScreen=new TitleScreen(document.body,{version:(document.querySelector('#settings-dialog footer')?.textContent.match(/v\d+(?:\.\d+)+/)||[''])[0]});let pendingDice=false,dealTimer=null;
+const diceShow=new DiceShow($('game-shell')),charSelect=new CharSelect($('game-shell')),leaveConfirm=new LeaveConfirm(),titleScreen=new TitleScreen(document.body,{version:(document.querySelector('#settings-dialog footer')?.textContent.match(/v\d+(?:\.\d+)+/)||[''])[0]});let pendingDice=false,dealTimer=null;
 // v0.94 · the deal after the dice: opponents grow through a hand-count mask, your hand flips and sorts in place.
 const dealShow=new DealShow({backSrc:()=>concealedFace().match(/src="([^"]+)"/)[1],onSound:k=>sound.play(k),
  onStep:()=>{document.body.classList.toggle('deal-hide-flowers',dealShow.running&&!dealShow.flowersShown());tableView.update(tableGame(),$('flower-skin').value,lastEffect);}});
@@ -353,8 +354,8 @@ $('cinema-skip').onclick=finishWinCinema;
 // Phones held upright no longer pause: the page rotates into forced landscape (viewport.mjs), so nothing is 'portrait-blocked'.
 const portrait=()=>false;
 const overlayOpen=()=>!$('page-overlay').hidden;
-const paused=()=>titleScreen.open||charSelect.open||diceShow.running||dealShow.running||!tableView.ready||portrait()||document.hidden||overlayOpen()||winPresentation!==null||presentation!==null||Array.from(document.querySelectorAll('dialog')).some(d=>d.open)||!!PREVIEW||drawShow!==null;
-function syncCharacters(){if(tableView.ready&&!titleScreen.open&&!charSelect.open){preloadWinClips();preloadBigWin();}try{characterActors.sync(game,PORTRAITS,{blocked:titleScreen.open||!tableView.ready||portrait()||document.hidden||overlayOpen()||winPresentation!==null||Array.from(document.querySelectorAll('dialog')).some(d=>d.open),reduced:reduced()});}catch(error){characterActors.disable();console.warn('角色動畫暫停，保留靜態圖',error);}}
+const paused=()=>titleScreen.open||charSelect.open||diceShow.running||dealShow.running||leaveConfirm.open||!tableView.ready||portrait()||document.hidden||overlayOpen()||winPresentation!==null||presentation!==null||Array.from(document.querySelectorAll('dialog')).some(d=>d.open)||!!PREVIEW||drawShow!==null;
+function syncCharacters(){if(tableView.ready&&!titleScreen.open&&!charSelect.open){preloadWinClips();preloadBigWin();}try{characterActors.sync(game,PORTRAITS,{blocked:titleScreen.open||leaveConfirm.open||!tableView.ready||portrait()||document.hidden||overlayOpen()||winPresentation!==null||Array.from(document.querySelectorAll('dialog')).some(d=>d.open),reduced:reduced()});}catch(error){characterActors.disable();console.warn('角色動畫暫停，保留靜態圖',error);}}
 
 
 
@@ -407,7 +408,15 @@ function openPreview(){
  const key=PREVIEW_ARGS.get('key');render();
  const wait=()=>{if(tableView.ready){syncCharacters();openActorMenu(PREVIEW,key);}else setTimeout(wait,200);};wait();
 }
+// v1.88 · A match in progress (also one set aside for practice) is never dropped without asking. False = nothing to lose.
+function riskNow(){
+ if(match)return matchAtRisk(match,PORTRAITS[0]);if(!suspendedTable)return null;
+ try{const r=restoreCurrent({...suspendedTable,completedMatches:[]});return matchAtRisk(r.match,r.characters?.[0]);}catch{return null;}
+}
+const keepMatch=()=>{if(!match&&suspendedTable)resumeMatch();else render();};
+function askBeforeNew(host,options){const risk=riskNow();if(!risk)return false;clearTimeout(timer);leaveConfirm.show(host,risk,options);return true;}
 function openTitle(){
+ leaveConfirm.close();
  clearTimeout(timer);clearEffects();
  // Decode the theme while the title waits (silent context), so it starts the instant the player taps.
  if(sound.enabled){sound.prepare();music.load('title');}else music.prefetch('title');
@@ -423,6 +432,7 @@ function openTitle(){
   onStart:()=>openCharSelect({onDone:()=>{newMatch(freshSeed());firstLaunch=false;saveLocal();},onCancel:openTitle}),
   onContinue:()=>render(),
   onNew:()=>openCharSelect({onDone:()=>startNewMatch(freshSeed()),onCancel:openTitle}),
+  askNew:(host,leave,keep)=>askBeforeNew(host,{onLeave:leave,onKeep:()=>{keep();keepMatch();}}),
   onSound:async()=>{await $('sound-toggle').onclick();return sound.enabled;}});
  render();
 }
@@ -760,7 +770,7 @@ function openCharSelect({cancellable=true,onDone,onCancel}={}){
  charSelect.show({choice:PORTRAITS[0],opponents:PORTRAITS.slice(1),cancellable,onConfirm:picked=>{const roster=rosterFor(picked[0],picked.slice(1));for(let s=0;s<4;s++)$('character-'+s).value=roster[s];onDone?.(roster[0]);render();},onCancel:()=>{onCancel?.();render();}});
  render();
 }
-$('new').onclick=()=>{let n;try{n=newGameSeed($('seed').value,match?.seed??game.seed);}catch(e){$('feedback').textContent=e.message;return;}$('settings-dialog').close();openCharSelect({onDone:()=>startNewMatch(n)});};
+$('new').onclick=()=>{let n;try{n=newGameSeed($('seed').value,match?.seed??game.seed);}catch(e){$('feedback').textContent=e.message;return;}$('settings-dialog').close();const pick=()=>openCharSelect({onDone:()=>startNewMatch(n)});if(!askBeforeNew($('game-shell'),{table:true,onLeave:pick,onKeep:keepMatch,onDismiss:()=>render()}))pick();};
 function startNewMatch(n){archiveCurrent();clearEffects();lastEffect=null;resultDismissed=false;newMatch(n);sound.play('shuffle');clearPracticeLink();$('seed').value='';selected=null;selectedIndex=null;declaring=false;saveLocal();render();}
 document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>enterPractice(trainingGame(b.dataset.demo)));
 document.querySelectorAll('[data-scene]').forEach(b=>b.onclick=async()=>{const scene=b.dataset.scene;if(!['normal','chi','ready'].includes(scene))return;b.disabled=true;try{const r=await fetch('./fixtures/'+scene+'.json');if(!r.ok)throw Error('練習牌例暫時無法載入');enterPractice(Game.restore(await r.json()));}catch(e){$('feedback').textContent='保留目前進度：'+e.message;}finally{b.disabled=false;}});

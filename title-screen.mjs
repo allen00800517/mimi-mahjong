@@ -49,7 +49,7 @@ const icon=on=>'<img src="./assets/icons/'+(on?'volume-2':'volume-x')+'.svg" alt
 export class TitleScreen{
  constructor(host,{version=''}={}){this.host=host;this.version=version;this.el=null;this.onResize=()=>requestAnimationFrame(()=>this.layout());}
  get open(){return !!this.el;}
- show({canContinue=false,soundOn=false,lang=titleLang(),tapFirst=false,wait=null,onTap,onStart,onContinue,onNew,onSound,onPop}={}){
+ show({canContinue=false,soundOn=false,lang=titleLang(),tapFirst=false,wait=null,onTap,onStart,onContinue,onNew,askNew,onSound,onPop}={}){
   this.close();
   const el=document.createElement('section');el.id='title-screen';el.setAttribute('aria-label','標題畫面');
   el.innerHTML='<div class="ts-box"><img class="ts-blur" alt="" draggable="false" src="'+TITLE_ART.bg+'"><div class="ts-frame">'+
@@ -61,7 +61,8 @@ export class TitleScreen{
    '<button type="button" class="ts-sound" aria-pressed="'+soundOn+'" aria-label="'+(soundOn?'音效開啟，點擊靜音':'音效關閉，點擊開啟')+'">'+icon(soundOn)+'</button></div>';
   const done=cb=>()=>{this.close();cb?.();};
   el.querySelector('.ts-start').onclick=done(canContinue?onContinue:onStart);
-  el.querySelector('.ts-new')?.addEventListener('click',done(onNew));
+  // v1.88 · askNew(host,leave,keep) may ask first; it returns false when there is nothing to lose.
+  el.querySelector('.ts-new')?.addEventListener('click',()=>{const leave=done(onNew);if(!askNew?.(el.querySelector('.ts-box'),leave,done(onContinue)))leave();});
   const sb=el.querySelector('.ts-sound');
   sb.addEventListener('pointerdown',e=>e.stopPropagation());
   sb.onclick=async e=>{e.stopPropagation();const on=!!(await onSound?.());sb.innerHTML=icon(on);sb.setAttribute('aria-pressed',String(on));sb.setAttribute('aria-label',on?'音效開啟，點擊靜音':'音效關閉，點擊開啟');};

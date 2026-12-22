@@ -742,3 +742,13 @@ body.discard-in-flight #south.response-choice .hand .tile:not(.response-eligible
 #result.result-v2 .tally-tight .rv2-rows{row-gap:1px;margin:2px 0 1px}#result.result-v2 .tally-tight .result-flowers{margin:0}#result.result-v2 .tally-tight .result-flower{height:26px!important;min-height:0;width:auto}#result.result-v2 .tally-tight .result-flower img{height:26px!important;width:auto}
 #result.result-v2 .tally-tight .score-board{margin:2px 0}#result.result-v2 .tally-tight .score-board>div{padding-top:3px;padding-bottom:3px}
 #result.result-v2 .tally-max .score-board .sb-face{width:26px;height:26px}#result.result-v2 .tally-max .score-board>div{gap:1px}
+/* v1.88 · 「這場還沒打完喔」 (mockup A): over the title cover (portrait) or the table (landscape, .table). No CSS filters
+   here: iOS 27 misplaces filtered elements inside the turned, scaled stage. */
+.leave-confirm{position:absolute;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(8,5,16,.64);font-family:system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-user-select:none;user-select:none}
+.leave-confirm .lc-card{position:relative;box-sizing:border-box;width:min(392px,calc(100% - 32px));padding:22px 18px 20px 122px;background:#2b241d;border:1.5px solid #c79a55;border-radius:16px;box-shadow:0 18px 60px #000c;color:#f4ead2}
+.leave-confirm img{position:absolute;left:6px;bottom:0;width:116px;height:200px;object-fit:contain;object-position:50% 100%;pointer-events:none}
+.leave-confirm h2{margin:0 0 6px;font-size:21px;line-height:1.3;color:#ffe0a0}.leave-confirm p{margin:0 0 5px;font-size:15px;line-height:1.6}.leave-confirm p b{display:block;color:#ffd45e}
+.leave-confirm .lc-buttons{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.leave-confirm button{margin:0;min-height:46px;padding:12px 18px;border-radius:999px;font:800 16px/1 system-ui,"Noto Sans TC",sans-serif;white-space:nowrap;cursor:pointer}
+.leave-confirm .lc-keep{color:#fff3d6;background:linear-gradient(#c3243f,#8f1228);border:2px solid #f4cf78;box-shadow:0 3px 0 #5a0816}.leave-confirm .lc-leave{color:#ffe7b8;background:transparent;border:1.5px solid #a98a58}
+.leave-confirm.table .lc-card{width:470px;padding:22px 24px 22px 150px}.leave-confirm.table img{left:14px;width:128px;height:204px}.leave-confirm.table p b{display:inline;margin-left:12px}.leave-confirm.table .lc-buttons{flex-direction:row;gap:12px}
