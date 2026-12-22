@@ -62,7 +62,15 @@ export const CUTIN_ART=Object.freeze({
 });
 // v1.70 · tier 3+ is a wider band (more of the face, red lacquer + gold edge); the old wedge cut one eye off.
 const CUTIN_SHAPES=Object.freeze({band:{fill:.62,at:[427,202]},wide:{fill:.7,at:[427,204]}});
-export function cutinFor(result){const t=winGrade(result)?.tier??1;return t>=2?{shape:t>=3?'wide':'band'}:null;}
+// v1.89 · A win worth a lot of tai gets the cut-in too (user, 2026-12-22): what one loser pays (hand + 莊家／連莊) reaches
+// `total`, and the hand itself brings at least `hand`, because a long 連莊 alone makes 8 tai out of any small hand.
+// The special-pattern grade (tier, words, big-hand screen) is unchanged.
+export const CUTIN_TAI=Object.freeze({total:8,hand:3});
+export function paidTai(result){return Math.max(0,...(result?.payments??[]).filter(p=>p.to===result.winner).map(p=>p.tai||0));}
+export function cutinFor(result){
+ const t=winGrade(result)?.tier??0;if(t>=2)return {shape:t>=3?'wide':'band'};
+ return t===1&&paidTai(result)>=CUTIN_TAI.total&&(result.score?.tai??0)>=CUTIN_TAI.hand?{shape:'band'}:null;
+}
 // Background size/position (stage px) that put the eyes at the shape's focus point.
 export function cutinCrop(id,shape){
  const a=CUTIN_ART[id],sh=CUTIN_SHAPES[shape];if(!a||!sh)return null;
