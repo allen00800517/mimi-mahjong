@@ -3,7 +3,7 @@
 // Art (generated, keyed): assets/win-v1/<id>-hu.webp portraits, brush-hu.png, seal-frame.png. Until a file exists the
 // presentation falls back to the existing half-body portrait and a typeset character, so nothing ever shows blank.
 export const WIN_TIMING=Object.freeze({ron:1500,tsumo:2000,rowGap:260,rowFirst:350,sealAfter:220});
-export const WIN_COLORS=Object.freeze({mimi:'#e0566f',ichika:'#c8323a',harumi:'#7b3fb0',gondo:'#b8892e',jinying:'#3b5ba5'});
+export const WIN_COLORS=Object.freeze({mimi:'#e0566f',ichika:'#c8323a',harumi:'#7b3fb0',gondo:'#b8892e',jinying:'#3b5ba5',genji:'#157f92'});
 export const WIN_ART=Object.freeze({portrait:id=>'./assets/win-v1/'+id+'-hu.webp',burst:id=>'./assets/win-v1/'+id+'-tsumo.webp',stamp:'./assets/win-v1/brush-hu.png',stampTsumo:'./assets/win-v1/brush-tsumo.webp',seal:'./assets/win-v1/seal-frame.png'});
 
 // Rarity grades agreed with the user (2026-10-18). Row names are the scoring engine's.
@@ -59,6 +59,7 @@ export const CUTIN_TIMING=Object.freeze({ms:1300,in:200,out:200,glint:420});
 export const CUTIN_ART=Object.freeze({
  mimi:{w:340,h:760,eye:[165,280],span:110},ichika:{w:475,h:760,eye:[215,155],span:120},
  harumi:{w:413,h:760,eye:[220,105],span:95},gondo:{w:788,h:760,eye:[332,112],span:100},jinying:{w:483,h:760,eye:[225,138],span:85},
+ genji:{w:588,h:760,eye:[297,118],span:88},
 });
 // v1.70 · tier 3+ is a wider band (more of the face, red lacquer + gold edge); the old wedge cut one eye off.
 const CUTIN_SHAPES=Object.freeze({band:{fill:.62,at:[427,202]},wide:{fill:.7,at:[427,204]}});
@@ -119,6 +120,8 @@ export const WIN_ANIM=Object.freeze({
  // v1.62 · 珍英: first frame = her tsumo-start art, last frame = the settlement portrait; the stamp lands on 「ツモよ」,
  // she glides over while her smile grows, before the stamp.
  jinying:{video:'./assets/win-v1/jinying-tsumo.mp4',stampAt:1300,handoff:{cx:122,frameH:394,portraitH:351,portraitLeft:18},slide:{from:400,to:1250}},
+ // v1.91 · 源治: studies the tile, then swings it up with 「ツモ」 (1.75 s) and a big laugh; he glides over during the swing.
+ genji:{video:'./assets/win-v1/genji-tsumo.mp4',stampAt:1850,handoff:{cx:162,frameH:394,portraitH:372,portraitLeft:18},slide:{from:900,to:1800}},
 });
 // Where the clip stands on the 854×394 stage: 'B' puts the figure where the settlement portrait will be (no jump at
 // the hand-off; a clip's own handoff.cx wins), 'A' centres it. frameH = height of the 16:9 video frame on the stage.
@@ -171,7 +174,7 @@ export function tallyRows(result,{dealer,repeats=0,names=[]}={}){
 // The leading pattern: highest tier, then most tai, then this fixed order (only one main effect is ever shown).
 export const BIG_ART=Object.freeze({bg:t=>'./assets/bigwin-v1/bg'+(t>=4?4:3)+'.webp',portrait:id=>'./assets/bigwin-v1/'+id+'-bigwin.webp',crash:id=>'./assets/bigwin-v1/'+id+'-crash.webp'});
 // where each winner's figure stands on the 854×394 stage (px), tuned with the user on the mockups
-export const BIG_POSE=Object.freeze({mimi:{left:66,top:4,h:400},ichika:{left:88,top:10,h:446},harumi:{left:170,top:10,h:462},gondo:{left:58,top:12,h:436},jinying:{left:96,top:8,h:440}});
+export const BIG_POSE=Object.freeze({mimi:{left:66,top:4,h:400},ichika:{left:88,top:10,h:446},harumi:{left:170,top:10,h:462},gondo:{left:58,top:12,h:436},jinying:{left:96,top:8,h:440},genji:{left:58,top:6,h:430}});
 // v1.38 · a big-win figure can come alive (green-screen Flow clip, keyed live like the 自摸 clips): it plays once from
 // the still's pose and lands back on it, then holds its last frame. frame = clip size (px); box = the figure's bounding
 // box in the clip's first frame, which is matched to where the still stands (BIG_POSE), so the swap is invisible.
@@ -190,6 +193,8 @@ export const BIG_CLIP=Object.freeze({
  gondo:{video:'./assets/bigwin-v1/gondo-bigwin.mp4',frame:[608,796],box:[16,18,576,768]},
  // v1.54 · 珍英: one take (ロンよ in the wind, back to the first pose); cropped from 720×1280 to the figure's reach.
  jinying:{video:'./assets/bigwin-v1/jinying-bigwin.mp4',frame:[664,1000],box:[30,14,604,971]},
+ // v1.91 · 源治: heaves the tuna on his shoulder and punches the air; cropped from 720×1280.
+ genji:{video:'./assets/bigwin-v1/genji-bigwin.mp4',frame:[680,920],box:[41,29,622,882]},
 });
 export function bigClipRect(id){
  const c=BIG_CLIP[id],p=BIG_POSE[id];if(!c||!p)return null;const k=p.h/c.box[3];
@@ -234,7 +239,7 @@ export const SETTLE_ART=Object.freeze({happy:id=>'./assets/settle-v1/'+id+'-happ
 export function settleMood(delta){return delta>0?'happy':delta<0?'sad':'calm';}
 export function settleFace(id,delta){const m=settleMood(delta);return m==='happy'?SETTLE_ART.happyFace(id):m==='sad'?BIG_ART.crash(id):null;}
 // full-body height (stage px) on the final standings: sitting / kneeling poses are shorter by nature
-export const SETTLE_BODY_H=Object.freeze({happy:{mimi:228,ichika:214,harumi:218,gondo:214,jinying:214},sad:{mimi:168,ichika:172,harumi:212,gondo:212,jinying:206}});
+export const SETTLE_BODY_H=Object.freeze({happy:{mimi:228,ichika:214,harumi:218,gondo:214,jinying:214,genji:246},sad:{mimi:168,ichika:172,harumi:212,gondo:212,jinying:206,genji:236}});
 // v1.41 · the final standings stand on a podium (generated art): 1st in the middle, 2nd left, 3rd right, 4th on the
 // floor beside it. Geometry is in fractions of the podium picture: x = tier centre, foot = the tier's top edge (where
 // a figure's feet land), panel = the visible part of the tier's red front panel (left, top, width, height) for the

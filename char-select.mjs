@@ -9,9 +9,10 @@ export const SELECT_INFO=Object.freeze({
  ichika:{name:'春日莓香',role:'La Fraise · 店主兼甜點師',style:'穩健',hint:'很少放槍',text:'做蛋糕和打牌一樣細心，從不急著出手，常常不知不覺就門清自摸。'},
  harumi:{name:'金田珍美',role:'雀莊「麻雀珍」· 經營者',style:'貴氣',hint:'愛做混一色',text:'手腕高明的雀莊大姐大。字牌刻子、混一色是她的最愛，屁胡可入不了她的眼。'},
  jinying:{name:'金田珍英',role:'仙々軒 · 老闆娘',style:'家常',hint:'愛做平胡',text:'珍美的姊姊，溫柔又有主見。打牌像煮家常麵，規規矩矩做平胡，安穩不貪大。'},
+ genji:{name:'浜田源治',role:'浜田鮮魚店 · 店主',style:'大漁',hint:'愛碰，很少吃牌',text:'商店街魚店的硬派老闆。打牌像釣魚，沉得住氣等對子上鉤，偶爾釣上一尾碰碰胡。'},
  gondo:{name:'權藤龍藏',role:'權藤組 · 頭目',style:'豪賭',hint:'會為大牌過水',text:'如今是蜜蜜餐廳的常客。手牌一偏就往清一色衝，小胡寧可放過。'},
 });
-export const SELECT_ORDER=Object.freeze(['mimi','ichika','harumi','jinying','gondo']);
+export const SELECT_ORDER=Object.freeze(['mimi','ichika','harumi','jinying','genji','gondo']);
 // Roster for the match: you first, then your three opponents (seats are drawn afterwards). v1.52 · opponents can be
 // picked; missing or invalid ones are filled from the select order.
 export function rosterFor(self,opponents=[],order=SELECT_ORDER){

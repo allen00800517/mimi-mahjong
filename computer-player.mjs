@@ -106,6 +106,7 @@ const effective=q=>q.shanten===0&&q.ukeire===0?1:q.shanten;
 //  mimi 快手: wins whatever comes, calls freely, defends little.      ichika 穩健: defends hard, folds early, rarely calls.
 //  harumi 貴氣: steers toward 混一色 / honour triplets, passes cheap wins early.   gondo 豪賭: chases 清一色, passes small wins.
 //  jinying 家常 (v1.53): plain 平胡 — sheds honours early, chows freely but pons only when it makes her ready, takes any win.
+//  genji 大漁 (v1.91): fishes for pairs — once a hand has enough of them he goes for 碰碰胡: pons everything, never chows.
 // Numbers are tuned with self-play (work/cpu/sim.mjs) so the styles differ but no one runs away with the table.
 export const CPU_STYLES=Object.freeze({
  std:Object.freeze({}),
@@ -113,6 +114,7 @@ export const CPU_STYLES=Object.freeze({
  ichika:Object.freeze({defense:1.35,fold:true,strictCalls:true,declareRisk:.5}),
  harumi:Object.freeze({defense:1.25,flush:'half',flushFrom:10,offSuit:40,offSuitEarly:90,honorKeep:18,minTai:Object.freeze({tai:2,live:30})}),
  jinying:Object.freeze({defense:1,plainShed:14,ponOnlyReady:true}),
+ genji:Object.freeze({defense:.9,tripletPlan:2,tripletFrom:5,chiUnder:1,declareRisk:.9}),
  gondo:Object.freeze({defense:.75,flush:'half',pureLean:12,flushFrom:9,offSuit:70,offSuitEarly:120,minTai:Object.freeze({tai:2,live:24,whenChasing:true}),declareRisk:1.4}),
 });
 const styleOf=id=>CPU_STYLES[id]??CPU_STYLES.std;
@@ -137,6 +139,18 @@ function flushQuality(fitting,meldCount,seen,plan,size){
  // Every off-suit tile still held is a slot that must be swapped out; distance() already treats it as missing.
  return {shanten:d,ukeire,pad};
 }
+// v1.91 · Distance to an all-triplets hand (five triplets and a pair): melded and concealed triplets are done, a pair is one
+// tile away from a triplet, a single two. Draws that help = the third copies of the pairs (a discarded one can be ponned).
+export function tripletQuality(hand,meldCount,seen){
+ const c=countsOf(hand);let sets=meldCount,pairs=0,ukeire=0;
+ for(let i=0;i<34;i++){if(c[i]>=3)sets++;else if(c[i]===2){pairs++;ukeire+=Math.max(0,4-seen[i]);}}
+ const need=Math.max(0,5-sets);return {shanten:2*need-Math.min(pairs,need+1),ukeire,pairs,sets};
+}
+// How far behind the plain hand the all-triplets plan may be and still be followed (0 = no plan).
+function tripletPlan(view,hand,meldCount,seen,best,style){
+ if(!style.tripletPlan||view.live<=16||view.melds.some(m=>m.kind==='sequence'))return 0;
+ const q=tripletQuality(hand,meldCount,seen);return q.sets+q.pairs>=(style.tripletFrom??5)&&q.shanten<=best+style.tripletPlan?style.tripletPlan:0;
+}
 function valuableHonor(view,t){if(t[1]!=='z')return false;const n=+t[0];return n>=5||n===(view.seatWind??-9)+1||n===(view.roundWind??-9)+1;}
 function rankDiscards(view,hand,meldCount,tiles,analyze,seen,style=CPU_STYLES.std){
  const choices=[];
@@ -147,6 +161,7 @@ function rankDiscards(view,hand,meldCount,tiles,analyze,seen,style=CPU_STYLES.st
  }
  const best=Math.min(...choices.map(effective)),defense=(best===0?22:best===1?85:150)*(style.defense??1);
  const plan=flushPlan({...view,hand},style),folding=style.fold&&best>=2&&threats(view).some(t=>t.weight>=1);
+ const trip=tripletPlan(view,hand,meldCount,seen,best,style);
  for(const q of choices){
   q.value=-100*effective(q)+q.ukeire*1.2-q.danger*defense;
   if(plan&&view.live>16){
@@ -157,6 +172,11 @@ function rankDiscards(view,hand,meldCount,tiles,analyze,seen,style=CPU_STYLES.st
   if(plan&&style.pureLean&&q.tile[1]==='z')q.value+=style.pureLean; // 豪賭 sheds honours first: 清一色 over 混一色
   if(style.plainShed&&q.tile[1]==='z')q.value+=style.plainShed; // 家常 keeps a plain hand: honours go first
   if(style.honorKeep&&valuableHonor(view,q.tile)&&hand.filter(t=>t===q.tile).length>=2)q.value-=style.honorKeep;
+  if(trip){ // 大漁: judge the hand as the 碰碰胡 it is heading for
+   const after=[...hand];after.splice(after.indexOf(q.tile),1);const tq=tripletQuality(after,meldCount,seen);
+   q.value=-100*tq.shanten+tq.ukeire*3+q.ukeire*.2-q.danger*defense;
+   if(q.shanten===0&&q.ukeire>0&&tq.shanten>0)q.value+=100*tq.shanten; // already ready another way: take it
+  }
   if(folding)q.value=-q.danger*1000-effective(q);
  }
  choices.sort((a,b)=>b.value-a.value||a.danger-b.danger||TILES.indexOf(a.tile)-TILES.indexOf(b.tile));
@@ -198,7 +218,7 @@ export function chooseAction(view,character){
  }
  const pass=legal.find(a=>a.id==='pass');
  if(pass&&view.event?.type==='discard'){
-  const baseline=analyze(view.hand,meldCount),incoming=view.event.tile,candidates=[],plan=flushPlan(view,style);
+  const baseline=analyze(view.hand,meldCount),incoming=view.event.tile,candidates=[],plan=flushPlan(view,style),trip=tripletPlan(view,view.hand,meldCount,seen,effective(baseline),style);
   if(threats(view).length&&(style.strictCalls||baseline.shanten>=(style.callThreatShanten??2)))return pass.id;
   for(const call of legal.filter(a=>a.id==='pon'||a.id==='openKan'||a.id.startsWith('chi:'))){
    const tiles=call.id.startsWith('chi:')?[...call.tiles]:Array(call.id==='openKan'?4:3).fill(incoming),used=[...tiles];used.splice(used.indexOf(incoming),1);
@@ -217,8 +237,11 @@ export function chooseAction(view,character){
    const improves=effective(best??{shanten:9})<effective(baseline),eager=style.eagerCalls&&best&&effective(best)===effective(baseline)&&best.ukeire>baseline.ukeire*2;
    const honorPon=style.honorKeep&&call.id==='pon'&&valuableHonor(view,incoming)&&best&&effective(best)<=effective(baseline);
    const strictOk=!style.strictCalls||(best&&best.shanten<=2);
+   if(trip&&call.id.startsWith('chi:')&&(best?.shanten??9)>0)continue; // 大漁 keeps the 碰碰胡 open instead of chowing
+   if(style.chiUnder!==undefined&&call.id.startsWith('chi:')&&(best?.shanten??9)>style.chiUnder)continue; // … and chows late
+   const ponLean=trip&&call.id==='pon'&&best;
    if(style.ponOnlyReady&&call.id==='pon'&&(best?.shanten??9)>0)continue; // 家常 pons only when it makes her ready
-   if(best&&(improves||usefulKan||eager||honorPon)&&strictOk&&best.ukeire>0&&best.danger<.8)candidates.push({id:call.id,...best});
+   if(best&&(improves||usefulKan||eager||honorPon||ponLean)&&strictOk&&(best.ukeire>0||ponLean)&&best.danger<.8)candidates.push({id:call.id,...best});
   }
   candidates.sort((a,b)=>b.value-a.value||a.id.localeCompare(b.id));
   return candidates[0]?.id??pass.id;

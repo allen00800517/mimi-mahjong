@@ -27,6 +27,9 @@ export const CUTIN_CLIPS=Object.freeze({
  // tile high like bringing out her signature bowl, a settled hold, then sets it down with a gold-white slam. Two takes
  // made with "no background music" (voice + move sound effects only), joined on the wind-up pose (0.25 s dissolve), 7.75 s.
  jinying:{video:'./assets/cutin-v1/jinying-cutin-c3.mp4',audio:'./assets/cutin-v1/jinying-cutin-4.mp3',open:1200,ms:7750},
+ // v1.91 · 源治: eyes + golden glint and 「とれたて」, the band opens as the camera pulls back (1.05 s), the wind-up is held
+ // for 「いっちょう！！」, then the tile is slammed down in a ring of gold (4.4 s). Two Flow takes joined on the wind-up pose.
+ genji:{video:'./assets/cutin-v1/genji-cutin-c.mp4',audio:'./assets/cutin-v1/genji-cutin.mp3',open:1050,ms:5830},
 });
 export const CUTIN_OPEN_MS=260;
 // v1.82 · if the clip has not started moving within this long (a stalled phone decoder), the still cut-in is used.
